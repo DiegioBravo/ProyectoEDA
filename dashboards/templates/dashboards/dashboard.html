@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Dashboard: {{ dataset.nombre }} - EDA Proyecto{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.plot.ly/plotly-3.0.1.min.js"></script>
+<style>
+    .chart-card { margin-bottom: 1.5rem; }
+    .chart-container { width: 100%; min-height: 400px; }
+    .chart-card .card-body { padding: 0.5rem; }
+    .nav-pills .nav-link.active { background-color: #3366CC; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'datasets:lista' %}">Datasets</a></li>
+            <li class="breadcrumb-item active">Dashboard: {{ dataset.nombre }}</li>
+        </ol>
+    </nav>
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1>Dashboard Interactivo</h1>
+            <p class="text-muted mb-0">{{ dataset.nombre }} &bull; {{ dataset.filas }} registros &bull; {{ dataset.columnas }} columnas</p>
+        </div>
+        <div>
+            <a href="{% url 'analysis:reporte' dataset.pk %}" class="btn btn-sm btn-outline-success">EDA Pandas</a>
+            <a href="{% url 'analysis:reporte_polars' dataset.pk %}" class="btn btn-sm btn-outline-info">EDA Polars</a>
+            <a href="{% url 'analysis:benchmark' dataset.pk %}" class="btn btn-sm btn-outline-warning">Benchmark</a>
+        </div>
+    </div>
+</div>
+
+<!-- Pestañas de navegacion -->
+<ul class="nav nav-pills mb-4" id="dashboardTabs">
+    <li class="nav-item">
+        <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-histogramas">Histogramas</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-boxplots">Boxplots</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-correlacion">Correlacion</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-dispersion">Dispersion</button>
+    </li>
+    {% if graficos.categoricas %}
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-categoricas">Categoricas</button>
+    </li>
+    {% endif %}
+</ul>
+
+<div class="tab-content">
+    <!-- TAB 1: HISTOGRAMAS -->
+    <div class="tab-pane fade show active" id="tab-histogramas">
+        <div class="card shadow-sm chart-card">
+            <div class="card-header"><h5 class="mb-0">Histogramas Interactivos</h5></div>
+            <div class="card-body">
+                {% if graficos.histogramas %}
+                <div id="chart-histogramas" class="chart-container"></div>
+                {% else %}
+                <p class="text-muted mb-0">No hay columnas numericas para mostrar histogramas.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: BOXPLOTS -->
+    <div class="tab-pane fade" id="tab-boxplots">
+        <div class="card shadow-sm chart-card">
+            <div class="card-header"><h5 class="mb-0">Boxplots Interactivos</h5></div>
+            <div class="card-body">
+                {% if graficos.boxplots %}
+                <div id="chart-boxplots" class="chart-container"></div>
+                {% else %}
+                <p class="text-muted mb-0">No hay columnas numericas para mostrar boxplots.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: CORRELACION + SCATTER MATRIX -->
+    <div class="tab-pane fade" id="tab-correlacion">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="card shadow-sm chart-card">
+                    <div class="card-header"><h5 class="mb-0">Matriz de Correlacion</h5></div>
+                    <div class="card-body">
+                        {% if graficos.heatmap %}
+                        <div id="chart-heatmap" class="chart-container" style="min-height:500px;"></div>
+                        {% else %}
+                        <p class="text-muted mb-0">Se necesitan al menos 2 columnas numericas.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row mt-3">
+            <div class="col-lg-12">
+                <div class="card shadow-sm chart-card">
+                    <div class="card-header"><h5 class="mb-0">Matriz de Dispersion (Scatter Matrix)</h5></div>
+                    <div class="card-body">
+                        {% if graficos.scatter_matrix %}
+                        <div id="chart-scatter-matrix" class="chart-container" style="min-height:600px;"></div>
+                        {% else %}
+                        <p class="text-muted mb-0">Se necesitan al menos 2 columnas numericas.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: DISPERSION 2D -->
+    <div class="tab-pane fade" id="tab-dispersion">
+        <div class="card shadow-sm chart-card">
+            <div class="card-header">
+                <h5 class="mb-0">Grafico de Dispersion</h5>
+            </div>
+            <div class="card-body">
+                {% if graficos.scatter_principal %}
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Eje X</label>
+                        <select id="scatter-x" class="form-select">
+                            {% for col in graficos.numericas %}
+                            <option value="{{ col }}" {% if forloop.first %}selected{% endif %}>{{ col }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Eje Y</label>
+                        <select id="scatter-y" class="form-select">
+                            {% for col in graficos.numericas %}
+                            <option value="{{ col }}" {% if forloop.counter == 2 %}selected{% endif %}>{{ col }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div id="chart-scatter" class="chart-container" style="min-height:500px;"></div>
+                {% else %}
+                <p class="text-muted mb-0">Se necesitan al menos 2 columnas numericas.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 5: CATEGORICAS -->
+    {% if graficos.categoricas %}
+    <div class="tab-pane fade" id="tab-categoricas">
+        <div class="row">
+            {% for col, chart_json in graficos.categoricas.items %}
+            <div class="col-lg-6">
+                <div class="card shadow-sm chart-card">
+                    <div class="card-header"><h5 class="mb-0">{{ col }}</h5></div>
+                    <div class="card-body">
+                        <div id="chart-cat-{{ forloop.counter0 }}" class="chart-container" style="min-height:350px;"></div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="text-center mb-4">
+    <a href="{% url 'datasets:lista' %}" class="btn btn-secondary">Volver a Datasets</a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Renderiza todos los graficos Plotly
+document.addEventListener('DOMContentLoaded', function() {
+    function parseJSON(val, fallback) {
+        if (!val || val === 'null') return fallback;
+        try { return JSON.parse(val); } catch(e) { return fallback; }
+    }
+    var charts = {
+        'chart-histogramas': parseJSON('{{ graficos.histogramas|safe }}', null),
+        'chart-boxplots': parseJSON('{{ graficos.boxplots|safe }}', null),
+        'chart-heatmap': parseJSON('{{ graficos.heatmap|safe }}', null),
+        'chart-scatter-matrix': parseJSON('{{ graficos.scatter_matrix|safe }}', null),
+        'chart-scatter': parseJSON('{{ graficos.scatter_principal|safe }}', null),
+        {% for col, chart_json in graficos.categoricas.items %}
+        'chart-cat-{{ forloop.counter0 }}': parseJSON('{{ chart_json|safe }}', null),
+        {% endfor %}
+    };
+
+    Object.entries(charts).forEach(function([id, data]) {
+        if (data) {
+            Plotly.newPlot(id, data.data, data.layout, {responsive: true});
+        }
+    });
+
+    // Selector interactivo para scatter 2D
+    var xSelect = document.getElementById('scatter-x');
+    var ySelect = document.getElementById('scatter-y');
+    if (xSelect && ySelect) {
+        function updateScatter() {
+            var x = xSelect.value;
+            var y = ySelect.value;
+            fetch('/dashboards/scatter/{{ dataset.pk }}/?x=' + x + '&y=' + y)
+                .then(function(r) { return r.json(); })
+                .then(function(fig) {
+                    Plotly.react('chart-scatter', fig.data, fig.layout, {responsive: true});
+                });
+        }
+        xSelect.addEventListener('change', updateScatter);
+        ySelect.addEventListener('change', updateScatter);
+    }
+});
+</script>
+{% endblock %}

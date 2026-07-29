@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Inicio - EDA Proyecto{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 text-center">
+        <h1 class="display-4 mt-5">EDA Proyecto</h1>
+        <p class="lead text-muted">
+            Analisis Exploratorio de Datos con Django, Pandas y Polars
+        </p>
+        <hr class="my-4">
+        <p>
+            Este proyecto demuestra habilidades en:
+        </p>
+    </div>
+</div>
+
+<div class="row mt-4 g-4">
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <h5 class="card-title">Python + Django</h5>
+                <p class="card-text text-muted">
+                    Framework web completo con ORM, formularios, templates y manejo de archivos.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <h5 class="card-title">Pandas & Polars</h5>
+                <p class="card-text text-muted">
+                    Manipulacion de datos con las dos librerias mas potentes de Python. Incluye benchmark de rendimiento.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <h5 class="card-title">Dashboards</h5>
+                <p class="card-text text-muted">
+                    Visualizacion interactiva con Plotly para explorar correlaciones, distribuciones y tendencias.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col text-center">
+        <a href="{% url 'datasets:subir' %}" class="btn btn-primary btn-lg">
+            Subir mi primer CSV
+        </a>
+    </div>
+</div>
+{% endblock %}

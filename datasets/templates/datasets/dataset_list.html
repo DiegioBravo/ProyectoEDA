@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Mis Datasets - EDA Proyecto{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Mis Datasets</h1>
+    <a href="{% url 'datasets:subir' %}" class="btn btn-primary">+ Subir nuevo CSV</a>
+</div>
+
+{% if datasets %}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Nombre</th>
+                <th>Descripcion</th>
+                <th>Filas</th>
+                <th>Columnas</th>
+                <th>Tamano</th>
+                <th>Subido</th>
+                <th>Accion</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ds in datasets %}
+            <tr>
+                <td><strong>{{ ds.nombre }}</strong></td>
+                <td class="text-muted">{{ ds.descripcion|truncatewords:10|default:"—" }}</td>
+                <td>{{ ds.filas }}</td>
+                <td>{{ ds.columnas }}</td>
+                <td>{{ ds.tamano_mb }} MB</td>
+                <td>{{ ds.creado|date:"d/m/Y H:i" }}</td>
+                <td>
+                    <div class="btn-group btn-group-sm">
+                        <a href="{% url 'dashboards:dashboard' ds.pk %}" class="btn btn-primary">Dashboard</a>
+                        <a href="{% url 'analysis:reporte' ds.pk %}" class="btn btn-success">Pandas</a>
+                        <a href="{% url 'analysis:reporte_polars' ds.pk %}" class="btn btn-info">Polars</a>
+                        <a href="{% url 'analysis:benchmark' ds.pk %}" class="btn btn-warning">Benchmark</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <h3 class="text-muted">Aun no has subido ningun dataset</h3>
+    <p class="lead">Sube un archivo CSV para comenzar el analisis exploratorio.</p>
+    <a href="{% url 'datasets:subir' %}" class="btn btn-primary btn-lg mt-3">Subir CSV</a>
+</div>
+{% endif %}
+{% endblock %}

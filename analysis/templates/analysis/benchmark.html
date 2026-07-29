@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Benchmark: {{ dataset.nombre }} - EDA Proyecto{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'datasets:lista' %}">Datasets</a></li>
+            <li class="breadcrumb-item active">Benchmark: {{ dataset.nombre }}</li>
+        </ol>
+    </nav>
+    <h1>Benchmark: Pandas vs Polars</h1>
+    <p class="text-muted">
+        Comparacion de rendimiento entre Pandas y Polars para el dataset <strong>{{ dataset.nombre }}</strong>
+        ({{ dataset.filas }} filas, {{ dataset.columnas }} columnas, {{ dataset.tamano_mb }} MB).
+    </p>
+</div>
+
+{% if resultados %}
+
+<!-- RESUMEN -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center border-primary h-100">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Tiempo total Pandas</h5>
+                <strong class="display-6 text-primary">{{ resultados.total_pandas }} s</strong>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center border-success h-100">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Tiempo total Polars</h5>
+                <strong class="display-6 text-success">{{ resultados.total_polars }} s</strong>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center border-warning h-100">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Ganador</h5>
+                <strong class="display-6 text-warning">{{ resultados.ganador }}</strong>
+                <p class="mt-2 mb-0">
+                    {% if resultados.diferencia_total.veces > 1 %}
+                    <span class="badge bg-success">{{ resultados.diferencia_total.mas_rapido }}</span>
+                    es <strong>{{ resultados.diferencia_total.veces }}x</strong> mas rapido
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TABLA DE OPERACIONES -->
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white">
+        <h4 class="mb-0">Resultados por operacion</h4>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Operacion</th>
+                        <th class="text-center">Pandas (s)</th>
+                        <th class="text-center">Polars (s)</th>
+                        <th class="text-center">Diferencia</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for op in resultados.operaciones %}
+                    <tr>
+                        <td>{{ op.operacion }}</td>
+                        <td class="text-center">{{ op.pandas_s }}</td>
+                        <td class="text-center">{{ op.polars_s }}</td>
+                        <td class="text-center">
+                            {% if op.diferencia.veces > 1 %}
+                            <span class="badge bg-{% if op.diferencia.mas_rapido == 'Polars' %}success{% else %}info{% endif %}">
+                                {{ op.diferencia.mas_rapido }} {{ op.diferencia.veces }}x
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary">Empate</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-dark">
+                    <tr>
+                        <th>Total</th>
+                        <th class="text-center">{{ resultados.total_pandas }} s</th>
+                        <th class="text-center">{{ resultados.total_polars }} s</th>
+                        <th class="text-center">
+                            {% if resultados.diferencia_total.veces > 1 %}
+                            <span class="badge bg-warning text-dark">
+                                {{ resultados.diferencia_total.mas_rapido }} {{ resultados.diferencia_total.veces }}x mas rapido
+                            </span>
+                            {% endif %}
+                        </th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4 shadow-sm">
+    <div class="card-body">
+        <h5>Conclusion</h5>
+        {% if resultados.ganador == "Polars" %}
+        <p>
+            <strong>Polars</strong> fue <strong>{{ resultados.diferencia_total.veces }}x</strong> mas rapido que Pandas
+            en este conjunto de operaciones para un dataset de {{ dataset.filas }} registros.
+            La ventaja de Polars se nota especialmente en operaciones como group by, filtrado y ordenamiento,
+            gracias a su implementacion en Rust y su evaluacion perezosa (lazy execution).
+        </p>
+        {% else %}
+        <p>
+            <strong>Pandas</strong> fue <strong>{{ resultados.diferencia_total.veces }}x</strong> mas rapido que Polars
+            en este conjunto de operaciones. Para datasets pequenos, Pandas puede ser mas eficiente
+            porque Polars tiene overhead en la compilacion de consultas.
+        </p>
+        {% endif %}
+        <p class="text-muted mb-0">
+            Nota: Para datasets grandes (&gt;100 MB), la diferencia suele ser mucho mayor a favor de Polars.
+        </p>
+    </div>
+</div>
+
+<div class="d-flex gap-2 mt-4 justify-content-center">
+    <a href="{% url 'analysis:reporte' dataset.pk %}" class="btn btn-primary">Ver EDA con Pandas</a>
+    <a href="{% url 'analysis:reporte_polars' dataset.pk %}" class="btn btn-success">Ver EDA con Polars</a>
+    <a href="{% url 'datasets:lista' %}" class="btn btn-secondary">Volver</a>
+</div>
+
+{% else %}
+<div class="alert alert-danger">Error al ejecutar el benchmark.</div>
+{% endif %}
+{% endblock %}

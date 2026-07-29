@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% load eda_extras %}
+{% block title %}EDA: {{ dataset.nombre }} - EDA Proyecto{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'datasets:lista' %}">Datasets</a></li>
+            <li class="breadcrumb-item active">EDA: {{ dataset.nombre }}</li>
+        </ol>
+    </nav>
+    <h1>Reporte EDA: {{ dataset.nombre }}</h1>
+    <p class="text-muted">{{ dataset.descripcion }}</p>
+    <p>
+        Motor: <strong>{{ motor|default:"Pandas" }}</strong>
+        &nbsp;&bull;&nbsp;
+        <a href="{% url 'analysis:reporte_polars' dataset.pk %}" class="btn btn-sm btn-info">Ver con Polars</a>
+        <a href="{% url 'analysis:reporte' dataset.pk %}" class="btn btn-sm btn-success">Ver con Pandas</a>
+        <a href="{% url 'analysis:benchmark' dataset.pk %}" class="btn btn-sm btn-warning">Benchmark</a>
+    </p>
+</div>
+
+{% if reporte %}
+
+<!-- RESUMEN GENERAL -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white"><h4 class="mb-0">1. Resumen General</h4></div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 text-center mb-3">
+                <div class="border rounded p-3 bg-light">
+                    <strong class="d-block fs-2">{{ reporte.resumen.filas }}</strong>
+                    <small class="text-muted">Filas</small>
+                </div>
+            </div>
+            <div class="col-md-3 text-center mb-3">
+                <div class="border rounded p-3 bg-light">
+                    <strong class="d-block fs-2">{{ reporte.resumen.columnas }}</strong>
+                    <small class="text-muted">Columnas</small>
+                </div>
+            </div>
+            <div class="col-md-3 text-center mb-3">
+                <div class="border rounded p-3 bg-light">
+                    <strong class="d-block fs-2">{{ reporte.num_numericas }}</strong>
+                    <small class="text-muted">Numericas</small>
+                </div>
+            </div>
+            <div class="col-md-3 text-center mb-3">
+                <div class="border rounded p-3 bg-light">
+                    <strong class="d-block fs-2">{{ reporte.num_categoricas }}</strong>
+                    <small class="text-muted">Categoricas</small>
+                </div>
+            </div>
+        </div>
+        <div class="table-responsive mt-3">
+            <table class="table table-sm table-striped">
+                <thead><tr><th>Columna</th><th>Tipo</th></tr></thead>
+                <tbody>
+                    {% for col, tipo in reporte.resumen.tipos.items %}
+                    <tr><td><code>{{ col }}</code></td><td>{{ tipo }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- VALORES NULOS -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white"><h4 class="mb-0">2. Valores Nulos</h4></div>
+    <div class="card-body">
+        {% if reporte.nulos and reporte.nulos.0.mensaje %}
+            <p class="text-success mb-0">{{ reporte.nulos.0.mensaje }}</p>
+        {% elif reporte.nulos %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>Variable</th><th>Nulos</th><th>Porcentaje</th></tr></thead>
+                <tbody>
+                    {% for row in reporte.nulos %}
+                    <tr>
+                        <td>{{ row.variable }}</td>
+                        <td>{{ row.nulos }}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="progress flex-grow-1 me-2" style="height:10px;">
+                                    <div class="progress-bar bg-warning" style="width:{{ row.porcentaje }}%"></div>
+                                </div>
+                                <small>{{ row.porcentaje }}%</small>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-success mb-0">No hay valores nulos en el dataset.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ESTADISTICAS DESCRIPTIVAS -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white"><h4 class="mb-0">3. Estadisticas Descriptivas</h4></div>
+    <div class="card-body">
+        {% if reporte.estadisticas %}
+        <div class="table-responsive">
+            <table class="table table-sm table-hover">
+                <thead>
+                    <tr>
+                        {% for key in reporte.estadisticas.0.keys %}
+                        <th>{{ key }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in reporte.estadisticas %}
+                    <tr>
+                        {% for val in row.values %}
+                        <td>{{ val }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">No hay columnas numericas para mostrar estadisticas.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- OUTLIERS -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white"><h4 class="mb-0">4. Deteccion de Outliers (Metodo IQR)</h4></div>
+    <div class="card-body">
+        {% if reporte.outliers %}
+        <div class="table-responsive">
+            <table class="table table-sm table-hover">
+                <thead>
+                    <tr>
+                        {% for key in reporte.outliers.0.keys %}
+                        <th>{{ key }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in reporte.outliers %}
+                    <tr>
+                        {% for val in row.values %}
+                        <td>{{ val }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">No hay suficientes columnas numericas para detectar outliers.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- VARIABLES CATEGORICAS -->
+{% if reporte.categoricas %}
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white"><h4 class="mb-0">5. Variables Categoricas</h4></div>
+    <div class="card-body">
+        {% for col, tabla in reporte.categoricas.items %}
+        <h5 class="mt-3">{{ col }}</h5>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover">
+                <thead><tr><th>Valor</th><th>Conteo</th><th>Porcentaje</th></tr></thead>
+                <tbody>
+                    {% for row in tabla %}
+                    <tr>
+                        <td>{{ row.valor }}</td>
+                        <td>{{ row.conteo }}</td>
+                        <td>{{ row.porcentaje }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- MATRIZ DE CORRELACION -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white"><h4 class="mb-0">6. Matriz de Correlacion</h4></div>
+    <div class="card-body">
+        {% if reporte.correlacion %}
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered text-center">
+                <thead>
+                    <tr>
+                        <th></th>
+                        {% for col in reporte.correlacion.columnas %}
+                        <th><small>{{ col }}</small></th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in reporte.correlacion.datos %}
+                    <tr>
+                        <td><strong>{{ row.index }}</strong></td>
+                        {% for col in reporte.correlacion.columnas %}
+                            {% with val=row|get_item:col %}
+                            <td style="background:{% if val > 0.7 %}#d4edda{% elif val < -0.3 %}#f8d7da{% else %}#fff3cd{% endif %};">
+                                <small>{{ val }}</small>
+                            </td>
+                            {% endwith %}
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Se necesitan al menos 2 columnas numericas para calcular correlaciones.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- GRAFICOS -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white"><h4 class="mb-0">7. Graficos</h4></div>
+    <div class="card-body">
+        {% if reporte.graficos.histogramas %}
+        <h5>Histogramas</h5>
+        <img src="data:image/png;base64,{{ reporte.graficos.histogramas }}" class="img-fluid mb-4" alt="Histogramas">
+        {% endif %}
+        {% if reporte.graficos.boxplots %}
+        <h5>Boxplots</h5>
+        <img src="data:image/png;base64,{{ reporte.graficos.boxplots }}" class="img-fluid mb-4" alt="Boxplots">
+        {% endif %}
+        {% if reporte.graficos.heatmap %}
+        <h5>Mapa de Calor - Correlaciones</h5>
+        <img src="data:image/png;base64,{{ reporte.graficos.heatmap }}" class="img-fluid mb-4" alt="Heatmap">
+        {% endif %}
+        {% if reporte.graficos.pairplot %}
+        <h5>Pairplot</h5>
+        <img src="data:image/png;base64,{{ reporte.graficos.pairplot }}" class="img-fluid" alt="Pairplot">
+        {% endif %}
+    </div>
+</div>
+
+{% else %}
+<div class="alert alert-danger">Error al generar el reporte EDA.</div>
+{% endif %}
+
+<div class="text-center mb-4">
+    <a href="{% url 'datasets:lista' %}" class="btn btn-secondary">Volver a Datasets</a>
+</div>
+{% endblock %}
