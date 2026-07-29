@@ -12,7 +12,7 @@ class DatasetUploadForm(forms.ModelForm):
         labels = {
             "nombre": "Nombre del dataset",
             "descripcion": "Descripcion (opcional)",
-            "archivo": "Archivo CSV",
+            "archivo": "Archivo CSV o Excel",
         }
         widgets = {
             "nombre": forms.TextInput(attrs={
@@ -32,8 +32,8 @@ class DatasetUploadForm(forms.ModelForm):
     def clean_archivo(self):
         archivo = self.cleaned_data.get("archivo")
         if archivo:
-            if not archivo.name.endswith(".csv"):
-                raise forms.ValidationError("Solo se permiten archivos CSV")
+            if not (archivo.name.endswith(".csv") or archivo.name.endswith(".xlsx")):
+                raise forms.ValidationError("Solo se permiten archivos CSV (.csv) o Excel (.xlsx)")
             if archivo.size > 50 * 1024 * 1024:
                 raise forms.ValidationError("El archivo no puede superar los 50 MB")
         return archivo

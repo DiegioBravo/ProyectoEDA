@@ -5,7 +5,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1>Mis Datasets</h1>
-    <a href="{% url 'datasets:subir' %}" class="btn btn-primary">+ Subir nuevo CSV</a>
+    <a href="{% url 'datasets:subir' %}" class="btn btn-primary">+ Subir nuevo archivo</a>
 </div>
 
 {% if datasets %}
@@ -47,8 +47,8 @@
 {% else %}
 <div class="text-center py-5">
     <h3 class="text-muted">Aun no has subido ningun dataset</h3>
-    <p class="lead">Sube un archivo CSV para comenzar el analisis exploratorio.</p>
-    <a href="{% url 'datasets:subir' %}" class="btn btn-primary btn-lg mt-3">Subir CSV</a>
+    <p class="lead">Sube un archivo CSV o Excel para comenzar el analisis exploratorio.</p>
+    <a href="{% url 'datasets:subir' %}" class="btn btn-primary btn-lg mt-3">Subir archivo</a>
 </div>
 {% endif %}
 {% endblock %}

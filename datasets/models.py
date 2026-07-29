@@ -20,8 +20,8 @@ class Dataset(models.Model):
     )
     archivo = models.FileField(
         upload_to="datasets/",
-        verbose_name="Archivo CSV",
-        help_text="Selecciona el archivo CSV con tus datos"
+        verbose_name="Archivo CSV o Excel",
+        help_text="Selecciona el archivo CSV (.csv) o Excel (.xlsx) con tus datos"
     )
     filas = models.IntegerField(
         default=0,
@@ -60,11 +60,17 @@ class Dataset(models.Model):
 
     def get_dataframe(self, engine="pandas"):
         """
-        Carga el archivo CSV como DataFrame.
+        Carga el archivo (CSV o Excel) como DataFrame.
         - engine='pandas': devuelve pd.DataFrame
         - engine='polars': devuelve pl.DataFrame
         """
         filepath = self.archivo.path
+        ext = os.path.splitext(filepath)[1].lower()
+        if ext in (".xlsx", ".xls"):
+            if engine == "polars":
+                import polars as pl
+                return pl.read_excel(filepath)
+            return pd.read_excel(filepath)
         if engine == "polars":
             import polars as pl
             return pl.read_csv(filepath)
@@ -72,15 +78,19 @@ class Dataset(models.Model):
 
     def calcular_estadisticas(self):
         """
-        Lee el CSV y actualiza las columnas y filas del modelo.
+        Lee el archivo y actualiza las columnas y filas del modelo.
         Se llama automaticamente cuando se sube un archivo.
         """
         try:
-            df = pd.read_csv(self.archivo.path)
+            ext = os.path.splitext(self.archivo.path)[1].lower()
+            if ext in (".xlsx", ".xls"):
+                df = pd.read_excel(self.archivo.path)
+            else:
+                df = pd.read_csv(self.archivo.path)
             self.filas = len(df)
             self.columnas = len(df.columns)
             if self.archivo.size:
                 self.tamano_mb = round(self.archivo.size / (1024 * 1024), 2)
             self.save()
         except Exception as e:
-            print(f"Error al leer el CSV: {e}")
+            print(f"Error al leer el archivo: {e}")
