@@ -1,6 +1,6 @@
 # ProyectoEDA
 
-Plataforma de Análisis Exploratorio de Datos construida con Django, Pandas, Polars y Plotly. Permite cargar datasets CSV y ejecutar análisis estadísticos, visualizaciones interactivas y benchmarks de rendimiento entre motores EDA.
+Plataforma de Análisis Exploratorio de Datos construida con Django, Pandas, Polars y Plotly. Permite cargar datasets CSV, Excel y ejecutar análisis estadísticos, visualizaciones interactivas y benchmarks de rendimiento entre motores EDA.
 
 ## Habilidades demostradas
 
